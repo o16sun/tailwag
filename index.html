@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TailWag - 愛犬のためのスライドSNS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap');
+    
+    body {
+      font-family: 'Zen Maru Gothic', 'Plus Jakarta Sans', sans-serif;
+      background-color: #FBF9F5;
+      color: #4A4643;
+    }
+
+    .bounce-pop {
+      animation: popDynamic 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popDynamic {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      70% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    .soft-shadow { box-shadow: 0 8px 24px -4px rgba(180, 165, 150, 0.12); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- 固定エリア -->
+  <div class="sticky top-0 z-40 bg-[#FBF9F5]/95 backdrop-blur-md border-b border-[#E8E2D9]">
+    <header class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-xl bg-[#D97736] text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="dog" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-[#363230] leading-none">TailWag</h1>
+          <p id="app-subtitle" class="text-[9px] text-[#8C827A] font-medium tracking-wider">愛犬専門フォトギャラリー</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-1">
+        <!-- 📖 取説ボタン -->
+        <button onclick="openGuideModal()" class="h-7 px-2 rounded-full bg-[#EFEAE2] hover:bg-[#E4DCD3] text-[#524C46] text-[10px] font-bold flex items-center gap-1 transition-colors shrink-0" title="使い方 / Guide">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5 text-[#D97736]"></i>
+          <span id="btn-guide-label">使い方</span>
+        </button>
+
+        <!-- 🌐 言語切り替えボタン -->
+        <button onclick="toggleLanguage()" class="h-7 px-2 rounded-full bg-white hover:bg-[#FAF7F2] border border-[#E4DCD3] text-[#363230] text-[10px] font-bold flex items-center gap-1 transition-colors shrink-0" title="Switch Language">
+          <i data-lucide="globe" class="w-3 h-3 text-[#8C827A]"></i>
+          <span id="btn-lang-label">EN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ナビゲーションタブ（みんなの愛犬 / マイアルバム / 保存リスト） -->
+    <div class="max-w-md mx-auto px-3 pb-2">
+      <div class="grid grid-cols-3 bg-[#EFEAE2] p-0.5 rounded-full text-[11px] font-bold">
+        <button id="tab-timeline" onclick="switchTab('timeline')" class="py-1.5 rounded-full bg-white text-[#363230] shadow-sm transition-all flex items-center justify-center gap-1">
+          <span id="tab-timeline-label">みんなの愛犬</span>
+        </button>
+        <button id="tab-album" onclick="switchTab('album')" class="py-1.5 rounded-full text-[#8C827A] hover:text-[#363230] transition-all flex items-center justify-center gap-1">
+          <span id="tab-album-label">マイアルバム</span>
+        </button>
+        <button id="tab-saved" onclick="switchTab('saved')" class="py-1.5 rounded-full text-[#8C827A] hover:text-[#363230] transition-all flex items-center justify-center gap-1">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+          <span id="tab-saved-label">保存リスト</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-md mx-auto px-3 pb-2.5 space-y-2">
+      <!-- 🏆 〇〇選手権開催！枠 -->
+      <div class="bg-gradient-to-r from-[#FFF6EB] to-[#FDF0E1] border border-[#F2D5B8] rounded-2xl p-2.5 shadow-sm">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm">🏆</span>
+            <span id="contest-banner-title" class="font-bold text-xs text-[#B85A1E]">〇〇選手権開催！</span>
+            <span id="contest-banner-sub" class="text-[10px] text-[#9E785B]">タップで絞り込み</span>
+          </div>
+          <button onclick="openNewContestModal()" class="text-[10px] font-bold bg-white/90 hover:bg-white text-[#D97736] border border-[#ECC8A6] px-2 py-0.5 rounded-full flex items-center gap-0.5 transition-colors shadow-xs">
+            <i data-lucide="plus" class="w-3 h-3"></i> <span id="btn-create-contest">選手権を作る</span>
+          </button>
+        </div>
+        <div id="contest-tag-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- 投稿ボタン枠 -->
+      <div class="bg-white rounded-2xl p-2 soft-shadow border border-[#EFEAE2]">
+        <button onclick="openPostModal()" class="w-full bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-dashed border-[#D8CFC4] rounded-xl p-2 flex items-center justify-between transition-all group">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-[#EADFD4] text-[#8C7A6B] flex items-center justify-center group-hover:scale-105 transition-transform">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </div>
+            <div class="text-left">
+              <p id="post-cta-title" class="font-bold text-xs text-[#363230]">愛犬の写真をサクッと投稿</p>
+              <p id="post-cta-sub" class="text-[10px] text-[#9E948A]">写真1枚〜10枚・名前と一言だけでOK！</p>
+            </div>
+          </div>
+          <span id="post-cta-btn" class="bg-[#D97736] text-white text-xs font-bold px-3 py-1.5 rounded-lg group-hover:bg-[#C26527] transition-colors shrink-0">
+            投稿する
+          </span>
+        </button>
+      </div>
+
+      <!-- 🏷️ 通常タグ絞り込みバー -->
+      <div id="normal-tag-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-md mx-auto px-3 pt-3">
+    <!-- みんなの愛犬 -->
+    <div id="view-timeline" class="space-y-4">
+      <div id="filter-status-bar" class="hidden bg-[#FDF6F0] border border-[#F2D5B8] rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-[#B85A1E] truncate" id="filter-status-text"></span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="join-contest-btn" onclick="openPostModal()" class="hidden bg-[#D97736] text-white text-[10px] font-bold px-2.5 py-1 rounded-full hover:bg-[#C26527] transition-colors">
+            この選手権に出す
+          </button>
+          <button id="btn-show-all" onclick="clearTagFilter()" class="text-[11px] font-bold text-[#8C827A] hover:text-[#363230] underline">すべて表示</button>
+        </div>
+      </div>
+
+      <div id="timeline-posts" class="space-y-4"></div>
+    </div>
+
+    <!-- マイアルバム -->
+    <div id="view-album" class="hidden space-y-4">
+      <div class="bg-white p-3 rounded-xl border border-[#EFEAE2] flex justify-between items-center">
+        <div>
+          <h2 id="album-header-title" class="font-bold text-[#363230] text-xs">マイアルバム</h2>
+          <p id="album-header-sub" class="text-[10px] text-[#8C827A]">この端末で投稿した写真</p>
+        </div>
+        <span id="my-post-count" class="text-xs font-bold bg-[#F4EFEA] text-[#8C827A] px-2 py-0.5 rounded-full">0件</span>
+      </div>
+
+      <div id="album-posts" class="space-y-4"></div>
+
+      <div class="mt-8 pt-4 border-t border-[#E8E2D9] text-center">
+        <button onclick="openDonateModal()" class="inline-flex items-center gap-1.5 text-xs text-[#8C827A] hover:text-[#D97736] bg-[#F4EFEA] hover:bg-[#EAE2D8] px-3.5 py-2 rounded-full border border-[#E4DCD3] transition-all">
+          <span>☕</span>
+          <span id="btn-donate-text">開発者におやつ代・コーヒー代を差し入れする</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 保存リスト（ブックマーク） -->
+    <div id="view-saved" class="hidden space-y-4">
+      <div class="bg-white p-3 rounded-xl border border-[#EFEAE2] flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[#FFF6EB] text-[#D97736] flex items-center justify-center border border-[#F2D5B8]">
+            <i data-lucide="bookmark" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 id="saved-header-title" class="font-bold text-[#363230] text-xs">保存リスト</h2>
+            <p id="saved-header-sub" class="text-[10px] text-[#8C827A]">ブックマークしたお気に入りの写真</p>
+          </div>
+        </div>
+        <span id="saved-post-count" class="text-xs font-bold bg-[#F4EFEA] text-[#8C827A] px-2 py-0.5 rounded-full">0件</span>
+      </div>
+
+      <div id="saved-posts" class="space-y-4"></div>
+    </div>
+  </main>
+
+  <!-- Modal: Comments (コメント一覧・投稿モーダル) -->
+  <div id="comment-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-[#EFEAE2] flex items-center justify-between bg-[#FAF7F2]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="message-circle" class="w-4 h-4 text-[#D97736]"></i>
+          <h3 id="comment-modal-title" class="font-bold text-[#363230] text-sm">コメント</h3>
+        </div>
+        <button onclick="closeCommentModal()" class="text-[#8C827A] hover:text-[#363230] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="comment-list" class="p-4 overflow-y-auto space-y-2.5 flex-1 min-h-[160px]">
+        <!-- JSでコメント描画 -->
+      </div>
+
+      <div class="p-3 border-t border-[#EFEAE2] bg-[#FAF7F2] space-y-2">
+        <input type="text" id="comment-author-input" placeholder="なまえ（任意）" maxlength="15" class="w-full bg-white border border-[#E4DCD3] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#D97736]">
+        <div class="flex gap-2">
+          <input type="text" id="comment-text-input" placeholder="可愛い！などコメントを書く..." maxlength="100" class="flex-1 bg-white border border-[#E4DCD3] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#D97736]">
+          <button id="comment-submit-btn" onclick="submitComment()" class="bg-[#D97736] hover:bg-[#C26527] text-white font-bold px-4 py-2 rounded-xl text-xs shrink-0 transition-colors">
+            送信
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: User Guide (取扱説明書モーダル) -->
+  <div id="guide-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-[#EFEAE2] flex items-center justify-between bg-[#FAF7F2]">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[#D97736] text-white flex items-center justify-center">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="guide-modal-title" class="font-bold text-[#363230] text-sm">TailWag の使い方ガイド</h3>
+            <p id="guide-modal-sub" class="text-[10px] text-[#8C827A]">登録不要・愛犬専用スライドSNS</p>
+          </div>
+        </div>
+        <button onclick="closeGuideModal()" class="text-[#8C827A] hover:text-[#363230] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="guide-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs leading-relaxed text-[#4A4643]"></div>
+
+      <div class="p-3 border-t border-[#EFEAE2] bg-[#FAF7F2]">
+        <button id="guide-close-btn" onclick="closeGuideModal()" class="w-full bg-[#363230] hover:bg-[#4A4643] text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Contest Tag -->
+  <div id="contest-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl p-5 relative">
+      <button onclick="closeNewContestModal()" class="absolute top-4 right-4 text-[#8C827A] hover:text-[#363230] p-1">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-11 h-11 rounded-2xl bg-[#FFF6EB] text-[#D97736] flex items-center justify-center mb-3 border border-[#F2D5B8]">
+        <span class="text-xl">🏆</span>
+      </div>
+
+      <h3 id="contest-modal-title" class="font-bold text-[#363230] text-base mb-1">新しい選手権タグを作る</h3>
+      <p id="contest-modal-desc" class="text-xs text-[#8C827A] mb-4">みんなに投稿してほしいテーマを追加できます（例：寝顔、首かしげ、変顔など）</p>
+
+      <div class="space-y-3">
+        <div>
+          <label id="contest-modal-label" class="block text-xs font-bold text-[#6B635B] mb-1">選手権のテーマ名</label>
+          <div class="flex items-center bg-[#FAF7F2] border border-[#E4DCD3] rounded-xl px-3 py-2 focus-within:border-[#D97736]">
+            <input type="text" id="new-contest-input" placeholder="例: 寝顔、ジャンプ" maxlength="15" class="w-full bg-transparent text-sm focus:outline-none">
+            <span id="contest-modal-suffix" class="text-xs font-bold text-[#8C827A] shrink-0 ml-1">選手権</span>
+          </div>
+        </div>
+
+        <button id="contest-modal-submit" onclick="createNewContestTag()" class="w-full bg-[#D97736] hover:bg-[#C26527] text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition-colors">
+          選手権を追加する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Support -->
+  <div id="donate-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 hidden transition-opacity">
+    <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl p-5 text-center relative">
+      <button onclick="closeDonateModal()" class="absolute top-4 right-4 text-[#8C827A] hover:text-[#363230] p-1">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-[#FDF6F0] text-[#D97736] flex items-center justify-center mx-auto mb-3 border border-[#F5E2D3]">
+        <i data-lucide="coffee" class="w-6 h-6"></i>
+      </div>
+
+      <h3 id="donate-modal-title" class="font-bold text-[#363230] text-base mb-1">TailWag をちょっとサポート 🐶☕</h3>
+      <p id="donate-modal-desc" class="text-xs text-[#8C827A] leading-relaxed mb-5">
+        いつもご利用ありがとうございます！わんこ達の快適なサーバー代（おやつ代）や、開発者のコーヒーひと息をサポートしていただけると、とっても励みになります！
+      </p>
+
+      <div class="space-y-2.5">
+        <a href="https://ofuse.me/016sun" target="_blank" rel="noopener noreferrer" class="w-full bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#E4DCD3] text-[#363230] font-bold py-2.5 px-4 rounded-xl flex items-center justify-between text-xs transition-colors">
+          <span class="flex items-center gap-2">
+            <span>🍪</span> <span id="donate-item-1">わんこにおやつ代（100円〜）</span>
+          </span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#9E948A]"></i>
+        </a>
+
+        <a href="https://note.com" target="_blank" rel="noopener noreferrer" class="w-full bg-[#FAF7F2] hover:bg-[#F3EDE3] border border-[#E4DCD3] text-[#363230] font-bold py-2.5 px-4 rounded-xl flex items-center justify-between text-xs transition-colors">
+          <span class="flex items-center gap-2">
+            <span>☕</span> <span id="donate-item-2">開発者にコーヒーを奢る</span>
+          </span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#9E948A]"></i>
+        </a>
+      </div>
+
+      <p id="donate-modal-note" class="text-[10px] text-[#A89F95] mt-4">※外部決済サービスへ移動します</p>
+    </div>
+  </div>
+
+  <!-- Modal: Post Creation -->
+  <div id="post-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 hidden transition-opacity">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <div class="px-4 py-3 border-b border-[#EFEAE2] flex items-center justify-between">
+        <div>
+          <h3 id="post-modal-title" class="font-bold text-[#363230] text-sm">愛犬を投稿する</h3>
+          <p id="post-modal-sub" class="text-[10px] text-[#8C827A]">登録不要・スマホの写真フォルダからすぐ選べます</p>
+        </div>
+        <button onclick="closePostModal()" class="text-[#8C827A] hover:text-[#363230] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div>
+          <label id="post-label-photos" class="block text-xs font-bold text-[#6B635B] mb-1.5">写真（最大10枚まで）</label>
+          <div id="drop-zone" onclick="document.getElementById('file-input').click()" class="border-2 border-dashed border-[#D8CFC4] bg-[#FAF7F2] hover:bg-[#F3EDE3] rounded-xl p-4 text-center cursor-pointer transition-colors">
+            <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-[#A89F95] mb-1"></i>
+            <p id="post-drop-text" class="text-xs font-bold text-[#6B635B]">写真を選択、またはドラッグ＆ドロップ</p>
+          </div>
+          <input type="file" id="file-input" multiple accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+          
+          <div id="image-preview-container" class="grid grid-cols-5 gap-1.5 mt-2.5 hidden"></div>
+        </div>
+
+        <div>
+          <label id="post-label-name" class="block text-xs font-bold text-[#6B635B] mb-1">愛犬の名前</label>
+          <input type="text" id="dog-name-input" placeholder="例: ポチ、チョコ" maxlength="20" class="w-full bg-[#FAF7F2] border border-[#E4DCD3] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#D97736]">
+        </div>
+
+        <div class="bg-[#FFF9F2] border border-[#F2D5B8] rounded-xl p-3 space-y-2">
+          <label id="post-label-contest" class="block text-xs font-bold text-[#B85A1E]">🏆 選手権に参加する（任意）</label>
+          <div id="modal-contest-tags" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5 pt-1">
+            <input type="text" id="modal-new-contest-input" placeholder="新しい選手権名（例: 変顔）" maxlength="15" class="flex-1 bg-white border border-[#E4DCD3] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#D97736]">
+            <button id="post-btn-add-contest" type="button" onclick="addContestTagFromModal()" class="bg-[#D97736] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg shrink-0">＋作成</button>
+          </div>
+        </div>
+
+        <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-xl p-3 space-y-2">
+          <label id="post-label-tags" class="block text-xs font-bold text-[#6B635B]">🏷️ タグをつける（複数選択可・任意）</label>
+          <div id="modal-normal-tags" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5 pt-1">
+            <input type="text" id="modal-new-tag-input" placeholder="新しいタグ（例: ドッグラン）" maxlength="12" class="flex-1 bg-white border border-[#E4DCD3] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#D97736]">
+            <button id="post-btn-add-tag" type="button" onclick="addNormalTagFromModal()" class="bg-[#6B635B] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg shrink-0">＋追加</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold text-[#6B635B] mb-1">
+            <span id="post-label-comment">コメント（空欄でもOK）</span>
+            <span id="char-count" class="text-[#A89F95]">0 / 100</span>
+          </div>
+          <textarea id="comment-input" rows="2" placeholder="お散歩中の一コマです！" maxlength="100" oninput="updateCharCount()" class="w-full bg-[#FAF7F2] border border-[#E4DCD3] rounded-xl p-2.5 text-sm focus:outline-none focus:border-[#D97736] resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-[#EFEAE2] bg-[#FAF7F2]">
+        <button id="submit-btn" onclick="submitPost()" class="w-full bg-[#D97736] hover:bg-[#C26527] text-white font-bold py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+          <span id="post-btn-submit">投稿を完了する</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      ja: {
+        subtitle: '愛犬専門フォトギャラリー',
+        guideBtn: '使い方',
+        langSwitch: 'EN',
+        tabTimeline: 'みんなの愛犬',
+        tabAlbum: 'マイアルバム',
+        tabSaved: '保存リスト',
+        contestBannerTitle: '〇〇選手権開催！',
+        contestBannerSub: 'タップで絞り込み',
+        createContestBtn: '選手権を作る',
+        contestSuffix: '選手権',
+        postCtaTitle: '愛犬の写真をサクッと投稿',
+        postCtaSub: '写真1枚〜10枚・名前と一言だけでOK！',
+        postCtaBtn: '投稿する',
+        allTags: 'すべて',
+        joinContestBtn: (name) => `${name}選手権に出す`,
+        showAllBtn: 'すべて表示',
+        emptyFilterTitle: 'まだこのタグの投稿がありません',
+        emptyFilterSub: '最初の1枚を投稿して一番乗りになりませんか？',
+        emptyFilterBtn: 'このテーマで投稿する',
+        albumTitle: 'マイアルバム',
+        albumSub: 'この端末で投稿した写真',
+        savedTitle: '保存リスト',
+        savedSub: 'ブックマークしたお気に入りの写真',
+        emptySavedTitle: '保存した投稿はまだありません',
+        emptySavedSub: '投稿下の「保存」をタップしてここに追加できます',
+        countSuffix: (n) => `${n}件`,
+        emptyAlbumTitle: '投稿がありません',
+        emptyAlbumSub: '最初のワンちゃん写真を投稿してみましょう！',
+        donateBtn: '開発者におやつ代・コーヒー代を差し入れする',
+        contestModalTitle: '新しい選手権タグを作る',
+        contestModalDesc: 'みんなに投稿してほしいテーマを追加できます（例：寝顔、首かしげ、変顔など）',
+        contestModalLabel: '選手権のテーマ名',
+        contestModalPlaceholder: '例: 寝顔、ジャンプ',
+        contestModalSubmit: '選手権を追加する',
+        donateModalTitle: 'TailWag をちょっとサポート 🐶☕',
+        donateModalDesc: 'いつもご利用ありがとうございます！わんこ達の快適なサーバー代（おやつ代）や、開発者のコーヒーひと息をサポートしていただけると、とっても励みになります！',
+        donateItem1: 'わんこにおやつ代（100円〜）',
+        donateItem2: '開発者にコーヒーを奢る',
+        donateModalNote: '※外部決済サービスへ移動します',
+        postModalTitle: '愛犬を投稿する',
+        postModalSub: '登録不要・スマホの写真フォルダからすぐ選べます',
+        postLabelPhotos: '写真（最大10枚まで）',
+        postDropText: '写真を選択、またはドラッグ＆ドロップ',
+        postLabelName: '愛犬の名前',
+        postNamePlaceholder: '例: ポチ、チョコ',
+        postLabelContest: '🏆 選手権に参加する（任意）',
+        postNewContestPlaceholder: '新しい選手権名（例: 変顔）',
+        postBtnAddContest: '＋作成',
+        postLabelTags: '🏷️ タグをつける（複数選択可・任意）',
+        postNewTagPlaceholder: '新しいタグ（例: ドッグラン）',
+        postBtnAddTag: '＋追加',
+        postLabelComment: 'コメント（空欄でもOK）',
+        postCommentPlaceholder: 'お散歩中の一コマです！',
+        postBtnSubmit: '投稿を完了する',
+        defaultComment: '無言の投稿だワン！',
+        alertNoName: '愛犬の名前を入力してください！',
+        alertNoPhoto: '写真を少なくとも1枚選択してください。',
+        alertNoContestName: '選手権のテーマ名を入力してください！',
+        confirmDelete: 'この投稿を削除しますか？',
+        justNow: 'たった今',
+        actionComment: 'コメント',
+        actionLike: 'いいね',
+        actionSave: '保存',
+        actionSaved: '保存済み',
+        commentModalTitle: 'コメント',
+        commentEmpty: 'まだコメントはありません。最初の一言を書いてみませんか？',
+        commentAuthorPlaceholder: 'なまえ（任意）',
+        commentTextPlaceholder: '可愛い！などコメントを書く...',
+        commentSubmitBtn: '送信',
+        anonymous: '犬好きさん',
+        guideTitle: 'TailWag の使い方ガイド',
+        guideSub: '登録不要・愛犬専用スライドSNS',
+        guideClose: 'とじる',
+        guideHTML: `
+          <div class="bg-[#FFF9F2] border border-[#F2D5B8] rounded-2xl p-3 space-y-1">
+            <p class="font-bold text-[#B85A1E]">🐶 TailWag（テイルワグ）って？</p>
+            <p>アカウント登録やログインなしで、愛犬のベストショットを気軽に投稿・スライド鑑賞できる犬好き専用のフォトギャラリーです。</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">1. 写真を投稿する（最大10枚）</p>
+            <p>上部の「投稿する」ボタンから、スマホの写真フォルダにあるワンちゃんの写真を1〜10枚まで選べます（自動で軽量化されます）。</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">2. 🏆 〇〇選手権に参加・テーマ作成</p>
+            <p>「笑い顔選手権」「困り顔選手権」などのタグをタップするとエントリー作品が一覧で見られます。「＋選手権を作る」から新しいお題も作れます！</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">3. 💬 コメント・❤️ いいね・🔖 保存</p>
+            <p>各投稿の下から「コメント」を残したり、「いいね」で応援したり、「保存」でブックマークして上部の「保存リスト」からいつでも見返せます。</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">4. 📱 マイアルバムとデータ保存</p>
+            <p>投稿・いいね・コメント・保存リストはこの端末のブラウザ内に自動保存されます。</p>
+          </div>
+        `
+      },
+      en: {
+        subtitle: 'Dog-Only Slide Photo Gallery',
+        guideBtn: 'Guide',
+        langSwitch: '日本語',
+        tabTimeline: 'Feed',
+        tabAlbum: 'My Album',
+        tabSaved: 'Saved',
+        contestBannerTitle: 'Photo Contests!',
+        contestBannerSub: 'Tap to filter',
+        createContestBtn: 'New Contest',
+        contestSuffix: ' Contest',
+        postCtaTitle: 'Share Your Dog Photos',
+        postCtaSub: '1–10 photos • Just name & comment!',
+        postCtaBtn: 'Post',
+        allTags: 'All',
+        joinContestBtn: (name) => `Join ${name} Contest`,
+        showAllBtn: 'Show All',
+        emptyFilterTitle: 'No posts with this tag yet',
+        emptyFilterSub: 'Be the first to share a photo for this theme!',
+        emptyFilterBtn: 'Post to this theme',
+        albumTitle: 'My Album',
+        albumSub: 'Photos posted on this device',
+        savedTitle: 'Saved List',
+        savedSub: 'Your bookmarked favorite photos',
+        emptySavedTitle: 'No saved posts yet',
+        emptySavedSub: 'Tap "Save" under any post to bookmark it here',
+        countSuffix: (n) => `${n} posts`,
+        emptyAlbumTitle: 'No posts yet',
+        emptyAlbumSub: 'Share your first dog photo today!',
+        donateBtn: 'Buy treats for dogs / coffee for dev',
+        contestModalTitle: 'Create a New Contest',
+        contestModalDesc: 'Add a fun theme for everyone to join (e.g., Sleeping Face, Head Tilt, Derp Face)',
+        contestModalLabel: 'Contest Theme',
+        contestModalPlaceholder: 'e.g., Sleeping Face, Jump',
+        contestModalSubmit: 'Add Contest',
+        donateModalTitle: 'Support TailWag 🐶☕',
+        donateModalDesc: 'Thank you for visiting! Your tip helps keep treats stocked and the developer fueled with coffee.',
+        donateItem1: 'Dog Treats (from ¥100)',
+        donateItem2: 'Buy Dev a Coffee',
+        donateModalNote: '*Opens an external payment page',
+        postModalTitle: 'Post Your Dog',
+        postModalSub: 'No sign-up needed • Pick straight from your gallery',
+        postLabelPhotos: 'Photos (up to 10)',
+        postDropText: 'Select photos or drag & drop',
+        postLabelName: "Dog's Name",
+        postNamePlaceholder: 'e.g., Buddy, Mochi',
+        postLabelContest: '🏆 Join a Contest (Optional)',
+        postNewContestPlaceholder: 'New contest (e.g., Derp Face)',
+        postBtnAddContest: '+Create',
+        postLabelTags: '🏷️ Add Tags (Multiple / Optional)',
+        postNewTagPlaceholder: 'New tag (e.g., Dog Park)',
+        postBtnAddTag: '+Add',
+        postLabelComment: 'Comment (Optional)',
+        postCommentPlaceholder: 'Having fun on our morning walk!',
+        postBtnSubmit: 'Publish Post',
+        defaultComment: 'Woof! 🐾',
+        alertNoName: "Please enter your dog's name!",
+        alertNoPhoto: 'Please select at least 1 photo.',
+        alertNoContestName: 'Please enter a contest theme name!',
+        confirmDelete: 'Delete this post?',
+        justNow: 'Just now',
+        actionComment: 'Comment',
+        actionLike: 'Like',
+        actionSave: 'Save',
+        actionSaved: 'Saved',
+        commentModalTitle: 'Comments',
+        commentEmpty: 'No comments yet. Be the first to say hi!',
+        commentAuthorPlaceholder: 'Your name (optional)',
+        commentTextPlaceholder: 'Write a comment...',
+        commentSubmitBtn: 'Send',
+        anonymous: 'Dog Lover',
+        guideTitle: 'TailWag User Guide',
+        guideSub: 'No Sign-Up • Slide Photo SNS for Dogs',
+        guideClose: 'Close',
+        guideHTML: `
+          <div class="bg-[#FFF9F2] border border-[#F2D5B8] rounded-2xl p-3 space-y-1">
+            <p class="font-bold text-[#B85A1E]">🐶 What is TailWag?</p>
+            <p>TailWag is a minimalist, dog-only slide photo gallery. No account or login required—just browse adorable pups and share your own!</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">1. Share Photos (Up to 10)</p>
+            <p>Tap "Post" at the top to upload 1–10 photos from your device (auto-compressed for fast loading).</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">2. 🏆 Join or Create Contests</p>
+            <p>Tap contest tags like "Smiling Face" or "Puppy Eyes" to view entries, or tap "+ New Contest" to create your own theme!</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">3. 💬 Comment, ❤️ Like & 🔖 Save</p>
+            <p>Leave comments, tap Like to show love, and bookmark your favorites to view anytime in the "Saved" tab.</p>
+          </div>
+          <div class="bg-[#FAF7F2] border border-[#E4DCD3] rounded-2xl p-3 space-y-1.5">
+            <p class="font-bold text-[#363230]">4. 📱 Local Storage</p>
+            <p>Your posts, likes, comments, and bookmarks are saved locally in your browser.</p>
+          </div>
+        `
+      }
+    };
+
+    const TAG_TRANSLATIONS_EN = {
+      '笑い顔': 'Smiling Face',
+      '困り顔': 'Puppy Eyes',
+      'スーパーマン': 'Superman',
+      'お散歩': 'Walk',
+      '笑顔': 'Smile',
+      'おやつ': 'Treats',
+      '日向ぼっこ': 'Sunbathing',
+      '首輪自慢': 'Collar Style'
+    };
+
+    const DEFAULT_CONTEST_TAGS = ['笑い顔', '困り顔', 'スーパーマン'];
+    const DEFAULT_NORMAL_TAGS = ['お散歩', '笑顔', 'おやつ', '日向ぼっこ', '首輪自慢'];
+
+    const INITIAL_POSTS = [
+      {
+        id: 'post-1',
+        dogName: 'モコ',
+        comment: '芝生の上でお散歩中！風も気持ちよくて思わずニッコリしちゃった🐾',
+        images: ['https://images.unsplash.com/photo-1583512603805-3cc6b41f3edb?auto=format&fit=crop&w=800&q=80'],
+        tags: ['お散歩', '笑顔'],
+        contestTag: '笑い顔',
+        likes: 42,
+        likedByMe: false,
+        comments: [],
+        createdAt: '5分前',
+        isMine: false
+      },
+      {
+        id: 'post-2',
+        dogName: 'マロン',
+        comment: '公園の落ち葉の絨毯で大はしゃぎ！秋のお散歩は最高だワン🍂',
+        images: [
+          'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=800&q=80'
+        ],
+        tags: ['お散歩', '笑顔'],
+        contestTag: '笑い顔',
+        likes: 120,
+        likedByMe: false,
+        comments: [],
+        createdAt: '25分前',
+        isMine: false
+      },
+      {
+        id: 'post-3',
+        dogName: 'コタロウ',
+        comment: '新しい赤い首輪を買ってもらいました！似合ってるかな？🐕',
+        images: ['https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80'],
+        tags: ['首輪自慢'],
+        contestTag: '困り顔',
+        likes: 85,
+        likedByMe: false,
+        comments: [],
+        createdAt: '1時間前',
+        isMine: false
+      },
+      {
+        id: 'post-4',
+        dogName: 'ハナ',
+        comment: 'おやつ待ちの真剣な眼差し…！このあとちゃんと貰えました🍪',
+        images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=800&q=80'],
+        tags: ['おやつ'],
+        contestTag: '困り顔',
+        likes: 210,
+        likedByMe: false,
+        comments: [],
+        createdAt: '2時間前',
+        isMine: false
+      },
+      {
+        id: 'post-5',
+        dogName: 'レオ',
+        comment: '日向ぼっこ中。今日も平和です☀️',
+        images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=800&q=80'],
+        tags: ['日向ぼっこ'],
+        contestTag: 'スーパーマン',
+        likes: 68,
+        likedByMe: false,
+        comments: [],
+        createdAt: '3時間前',
+        isMine: false
+      },
+      {
+        id: 'post-6',
+        dogName: 'くるみ',
+        comment: '舌ぺろ全開のスマイル！お気に入りの草っぱらでるんるん😄',
+        images: ['https://images.unsplash.com/photo-1561037404-61cd46aa615b?auto=format&fit=crop&w=800&q=80'],
+        tags: ['お散歩', '笑顔'],
+        contestTag: '笑い顔',
+        likes: 94,
+        likedByMe: false,
+        comments: [],
+        createdAt: '4時間前',
+        isMine: false
+      },
+      {
+        id: 'post-7',
+        dogName: 'そら',
+        comment: '「えっ、もうお留守番の時間…？」って切ないお顔💦',
+        images: ['https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=800&q=80'],
+        tags: ['お散歩'],
+        contestTag: '困り顔',
+        likes: 156,
+        likedByMe: false,
+        comments: [],
+        createdAt: '5時間前',
+        isMine: false
+      },
+      {
+        id: 'post-8',
+        dogName: 'むぎ',
+        comment: '今日もとびきりの笑顔でお出迎え！おかえりなさい🐾',
+        images: ['https://images.unsplash.com/photo-1530281700549-e82e7bf110d6?auto=format&fit=crop&w=800&q=80'],
+        tags: ['笑顔'],
+        contestTag: '笑い顔',
+        likes: 77,
+        likedByMe: false,
+        comments: [],
+        createdAt: '6時間前',
+        isMine: false
+      },
+      {
+        id: 'post-9',
+        dogName: 'ぽんず',
+        comment: '雨あがりの散歩、ちょっとだけお顔が困りぎみ？☔️',
+        images: ['https://images.unsplash.com/photo-1591160690555-5debfba289f0?auto=format&fit=crop&w=800&q=80'],
+        tags: ['お散歩'],
+        contestTag: '困り顔',
+        likes: 112,
+        likedByMe: false,
+        comments: [],
+        createdAt: '7時間前',
+        isMine: false
+      },
+      {
+        id: 'post-10',
+        dogName: 'あんず',
+        comment: 'おやつはまだかな〜？上目遣いでアピール中🐶',
+        images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=800&q=80'],
+        tags: ['おやつ'],
+        contestTag: '困り顔',
+        likes: 134,
+        likedByMe: false,
+        comments: [],
+        createdAt: '8時間前',
+        isMine: false
+      }
+    ];
+
+    let currentLang = localStorage.getItem('tailwag_lang') || 'ja';
+    let selectedFiles = [];
+    let posts = [];
+    let savedPostIds = [];
+    let contestTags = [];
+    let normalTags = [];
+    let activeCarouselIndexes = {};
+
+    let currentTab = 'timeline';
+    let activeFilter = { type: null, value: null };
+    let selectedModalContestTag = null;
+    let selectedModalNormalTags = [];
+    let activeCommentPostId = null;
+
+    function t() {
+      return I18N[currentLang];
+    }
+
+    function displayTag(tag) {
+      if (currentLang === 'en' && TAG_TRANSLATIONS_EN[tag]) {
+        return TAG_TRANSLATIONS_EN[tag];
+      }
+      return tag;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadTags();
+      loadSavedIds();
+      loadPosts();
+      applyLanguageUI();
+    });
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ja' ? 'en' : 'ja';
+      localStorage.setItem('tailwag_lang', currentLang);
+      applyLanguageUI();
+    }
+
+    function applyLanguageUI() {
+      const lang = t();
+      document.documentElement.lang = currentLang;
+
+      document.getElementById('app-subtitle').innerText = lang.subtitle;
+      document.getElementById('btn-guide-label').innerText = lang.guideBtn;
+      document.getElementById('btn-lang-label').innerText = lang.langSwitch;
+      document.getElementById('tab-timeline-label').innerText = lang.tabTimeline;
+      document.getElementById('tab-album-label').innerText = lang.tabAlbum;
+      document.getElementById('tab-saved-label').innerText = lang.tabSaved;
+
+      document.getElementById('contest-banner-title').innerText = lang.contestBannerTitle;
+      document.getElementById('contest-banner-sub').innerText = lang.contestBannerSub;
+      document.getElementById('btn-create-contest').innerText = lang.createContestBtn;
+
+      document.getElementById('post-cta-title').innerText = lang.postCtaTitle;
+      document.getElementById('post-cta-sub').innerText = lang.postCtaSub;
+      document.getElementById('post-cta-btn').innerText = lang.postCtaBtn;
+
+      document.getElementById('btn-show-all').innerText = lang.showAllBtn;
+      document.getElementById('album-header-title').innerText = lang.albumTitle;
+      document.getElementById('album-header-sub').innerText = lang.albumSub;
+      document.getElementById('saved-header-title').innerText = lang.savedTitle;
+      document.getElementById('saved-header-sub').innerText = lang.savedSub;
+      document.getElementById('btn-donate-text').innerText = lang.donateBtn;
+
+      // Comment Modal
+      document.getElementById('comment-modal-title').innerText = lang.commentModalTitle;
+      document.getElementById('comment-author-input').placeholder = lang.commentAuthorPlaceholder;
+      document.getElementById('comment-text-input').placeholder = lang.commentTextPlaceholder;
+      document.getElementById('comment-submit-btn').innerText = lang.commentSubmitBtn;
+
+      // Guide Modal
+      document.getElementById('guide-modal-title').innerText = lang.guideTitle;
+      document.getElementById('guide-modal-sub').innerText = lang.guideSub;
+      document.getElementById('guide-modal-body').innerHTML = lang.guideHTML;
+      document.getElementById('guide-close-btn').innerText = lang.guideClose;
+
+      // Contest Modal
+      document.getElementById('contest-modal-title').innerText = lang.contestModalTitle;
+      document.getElementById('contest-modal-desc').innerText = lang.contestModalDesc;
+      document.getElementById('contest-modal-label').innerText = lang.contestModalLabel;
+      document.getElementById('new-contest-input').placeholder = lang.contestModalPlaceholder;
+      document.getElementById('contest-modal-suffix').innerText = lang.contestSuffix.trim();
+      document.getElementById('contest-modal-submit').innerText = lang.contestModalSubmit;
+
+      // Donate Modal
+      document.getElementById('donate-modal-title').innerText = lang.donateModalTitle;
+      document.getElementById('donate-modal-desc').innerText = lang.donateModalDesc;
+      document.getElementById('donate-item-1').innerText = lang.donateItem1;
+      document.getElementById('donate-item-2').innerText = lang.donateItem2;
+      document.getElementById('donate-modal-note').innerText = lang.donateModalNote;
+
+      // Post Modal
+      document.getElementById('post-modal-title').innerText = lang.postModalTitle;
+      document.getElementById('post-modal-sub').innerText = lang.postModalSub;
+      document.getElementById('post-label-photos').innerText = lang.postLabelPhotos;
+      document.getElementById('post-drop-text').innerText = lang.postDropText;
+      document.getElementById('post-label-name').innerText = lang.postLabelName;
+      document.getElementById('dog-name-input').placeholder = lang.postNamePlaceholder;
+      document.getElementById('post-label-contest').innerText = lang.postLabelContest;
+      document.getElementById('modal-new-contest-input').placeholder = lang.postNewContestPlaceholder;
+      document.getElementById('post-btn-add-contest').innerText = lang.postBtnAddContest;
+      document.getElementById('post-label-tags').innerText = lang.postLabelTags;
+      document.getElementById('modal-new-tag-input').placeholder = lang.postNewTagPlaceholder;
+      document.getElementById('post-btn-add-tag').innerText = lang.postBtnAddTag;
+      document.getElementById('post-label-comment').innerText = lang.postLabelComment;
+      document.getElementById('comment-input').placeholder = lang.postCommentPlaceholder;
+      document.getElementById('post-btn-submit').innerText = lang.postBtnSubmit;
+
+      renderTagBars();
+      renderModalTags();
+      updateFeedViews();
+    }
+
+    function openGuideModal() {
+      document.getElementById('guide-modal-body').innerHTML = t().guideHTML;
+      document.getElementById('guide-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeGuideModal() {
+      document.getElementById('guide-modal').classList.add('hidden');
+    }
+
+    function loadTags() {
+      const savedContest = localStorage.getItem('tailwag_contest_tags');
+      const savedNormal = localStorage.getItem('tailwag_normal_tags');
+
+      contestTags = savedContest ? JSON.parse(savedContest) : [...DEFAULT_CONTEST_TAGS];
+      normalTags = savedNormal ? JSON.parse(savedNormal) : [...DEFAULT_NORMAL_TAGS];
+
+      DEFAULT_CONTEST_TAGS.forEach(t => { if (!contestTags.includes(t)) contestTags.push(t); });
+      DEFAULT_NORMAL_TAGS.forEach(t => { if (!normalTags.includes(t)) normalTags.push(t); });
+
+      saveTags();
+    }
+
+    function saveTags() {
+      localStorage.setItem('tailwag_contest_tags', JSON.stringify(contestTags));
+      localStorage.setItem('tailwag_normal_tags', JSON.stringify(normalTags));
+    }
+
+    function loadSavedIds() {
+      const raw = localStorage.getItem('tailwag_saved_ids');
+      savedPostIds = raw ? JSON.parse(raw) : [];
+    }
+
+    function saveSavedIds() {
+      localStorage.setItem('tailwag_saved_ids', JSON.stringify(savedPostIds));
+    }
+
+    function sortPostsLatestFirst(list) {
+      return [...list].sort((a, b) => {
+        const aIsMine = Boolean(a.isMine);
+        const bIsMine = Boolean(b.isMine);
+        if (aIsMine && !bIsMine) return -1;
+        if (!aIsMine && bIsMine) return 1;
+        if (aIsMine && bIsMine) {
+          const aNum = Number(String(a.id).replace('post-', '')) || 0;
+          const bNum = Number(String(b.id).replace('post-', '')) || 0;
+          return bNum - aNum;
+        }
+        const aInitIdx = INITIAL_POSTS.findIndex(p => p.id === a.id);
+        const bInitIdx = INITIAL_POSTS.findIndex(p => p.id === b.id);
+        if (aInitIdx !== -1 && bInitIdx !== -1) return aInitIdx - bInitIdx;
+        if (aInitIdx !== -1) return 1;
+        if (bInitIdx !== -1) return -1;
+        return 0;
+      });
+    }
+
+    function loadPosts() {
+      const localData = localStorage.getItem('tailwag_posts');
+      if (localData) {
+        posts = JSON.parse(localData);
+        posts.forEach(p => {
+          if (!p.tags) p.tags = [];
+          if (p.contestTag === undefined) p.contestTag = null;
+          if (typeof p.likes !== 'number') {
+            p.likes = (p.reactions && typeof p.reactions.cute === 'number') ? p.reactions.cute : 0;
+          }
+          if (p.likedByMe === undefined) p.likedByMe = false;
+          if (!Array.isArray(p.comments)) p.comments = [];
+        });
+        INITIAL_POSTS.forEach(initPost => {
+          const exists = posts.some(p => p.id === initPost.id);
+          if (!exists) {
+            posts.push(initPost);
+          }
+        });
+        posts = sortPostsLatestFirst(posts);
+        savePosts();
+      } else {
+        posts = sortPostsLatestFirst([...INITIAL_POSTS]);
+        savePosts();
+      }
+      renderTimeline();
+    }
+
+    function savePosts() {
+      localStorage.setItem('tailwag_posts', JSON.stringify(posts));
+    }
+
+    // --- タグバー描画＆フィルタリング ---
+    function renderTagBars() {
+      const lang = t();
+      const contestContainer = document.getElementById('contest-tag-list');
+      contestContainer.innerHTML = contestTags.map(tag => {
+        const isActive = activeFilter.type === 'contest' && activeFilter.value === tag;
+        return `
+          <button onclick="toggleTagFilter('contest', '${tag}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 ${
+            isActive 
+              ? 'bg-[#D97736] text-white shadow-xs' 
+              : 'bg-white text-[#8C522B] border border-[#ECC8A6] hover:bg-[#FFF0DF]'
+          }">
+            <span>🏅</span>
+            <span>${displayTag(tag)}${lang.contestSuffix}</span>
+          </button>
+        `;
+      }).join('');
+
+      const normalContainer = document.getElementById('normal-tag-list');
+      const allActive = activeFilter.type === null;
+      let normalHTML = `
+        <button onclick="clearTagFilter()" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+          allActive
+            ? 'bg-[#363230] text-white'
+            : 'bg-white text-[#6B635B] border border-[#E4DCD3] hover:bg-[#F4EFEA]'
+        }">
+          ${lang.allTags}
+        </button>
+      `;
+      normalHTML += normalTags.map(tag => {
+        const isActive = activeFilter.type === 'normal' && activeFilter.value === tag;
+        return `
+          <button onclick="toggleTagFilter('normal', '${tag}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+            isActive
+              ? 'bg-[#363230] text-white'
+              : 'bg-white text-[#6B635B] border border-[#E4DCD3] hover:bg-[#F4EFEA]'
+          }">
+            #${displayTag(tag)}
+          </button>
+        `;
+      }).join('');
+      normalContainer.innerHTML = normalHTML;
+      lucide.createIcons();
+    }
+
+    function toggleTagFilter(type, value) {
+      if (activeFilter.type === type && activeFilter.value === value) {
+        clearTagFilter();
+        return;
+      }
+      activeFilter = { type, value };
+      switchTab('timeline');
+      renderTagBars();
+      renderTimeline();
+    }
+
+    function clearTagFilter() {
+      activeFilter = { type: null, value: null };
+      renderTagBars();
+      renderTimeline();
+    }
+
+    // --- 選手権新規作成モーダル ---
+    function openNewContestModal() {
+      document.getElementById('contest-modal').classList.remove('hidden');
+      document.getElementById('new-contest-input').focus();
+    }
+
+    function closeNewContestModal() {
+      document.getElementById('contest-modal').classList.add('hidden');
+      document.getElementById('new-contest-input').value = '';
+    }
+
+    function createNewContestTag() {
+      const input = document.getElementById('new-contest-input');
+      let name = input.value.trim().replace(/(選手権|Contest)$/gi, '').trim();
+      if (!name) {
+        alert(t().alertNoContestName);
+        return;
+      }
+      if (!contestTags.includes(name)) {
+        contestTags.unshift(name);
+        saveTags();
+      }
+      closeNewContestModal();
+      toggleTagFilter('contest', name);
+    }
+
+    // --- タブ切り替え ---
+    function switchTab(tab) {
+      currentTab = tab;
+      const btnTimeline = document.getElementById('tab-timeline');
+      const btnAlbum = document.getElementById('tab-album');
+      const btnSaved = document.getElementById('tab-saved');
+      const viewTimeline = document.getElementById('view-timeline');
+      const viewAlbum = document.getElementById('view-album');
+      const viewSaved = document.getElementById('view-saved');
+
+      const activeClass = 'py-1.5 rounded-full bg-white text-[#363230] shadow-sm transition-all flex items-center justify-center gap-1';
+      const inactiveClass = 'py-1.5 rounded-full text-[#8C827A] hover:text-[#363230] transition-all flex items-center justify-center gap-1';
+
+      btnTimeline.className = tab === 'timeline' ? activeClass : inactiveClass;
+      btnAlbum.className = tab === 'album' ? activeClass : inactiveClass;
+      btnSaved.className = tab === 'saved' ? activeClass : inactiveClass;
+
+      viewTimeline.classList.toggle('hidden', tab !== 'timeline');
+      viewAlbum.classList.toggle('hidden', tab !== 'album');
+      viewSaved.classList.toggle('hidden', tab !== 'saved');
+
+      updateFeedViews();
+    }
+
+    function renderTimeline() {
+      const lang = t();
+      const container = document.getElementById('timeline-posts');
+      const statusBar = document.getElementById('filter-status-bar');
+      const statusText = document.getElementById('filter-status-text');
+      const joinBtn = document.getElementById('join-contest-btn');
+
+      const orderedPosts = sortPostsLatestFirst(posts);
+      let filteredPosts = orderedPosts;
+      if (activeFilter.type === 'contest') {
+        filteredPosts = orderedPosts.filter(p => p.contestTag === activeFilter.value);
+        statusBar.classList.remove('hidden');
+        const labelName = displayTag(activeFilter.value);
+        statusText.innerText = `🏆 ${labelName}${lang.contestSuffix} (${filteredPosts.length})`;
+        joinBtn.classList.remove('hidden');
+        joinBtn.innerText = lang.joinContestBtn(labelName);
+      } else if (activeFilter.type === 'normal') {
+        filteredPosts = orderedPosts.filter(p => p.tags && p.tags.includes(activeFilter.value));
+        statusBar.classList.remove('hidden');
+        statusText.innerText = `🏷️ #${displayTag(activeFilter.value)} (${filteredPosts.length})`;
+        joinBtn.classList.add('hidden');
+      } else {
+        statusBar.classList.add('hidden');
+        joinBtn.classList.add('hidden');
+      }
+
+      if (filteredPosts.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-white rounded-2xl border border-[#EFEAE2] px-4">
+            <p class="text-2xl mb-1">🐾</p>
+            <p class="text-xs font-bold text-[#6B635B]">${lang.emptyFilterTitle}</p>
+            <p class="text-[10px] text-[#9E948A] mt-0.5 mb-3">${lang.emptyFilterSub}</p>
+            <button onclick="openPostModal()" class="bg-[#D97736] hover:bg-[#C26527] text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors">
+              ${lang.emptyFilterBtn}
+            </button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = filteredPosts.map(post => createPostHTML(post, false)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function renderAlbum() {
+      const lang = t();
+      const container = document.getElementById('album-posts');
+      const myPosts = sortPostsLatestFirst(posts.filter(p => p.isMine));
+      document.getElementById('my-post-count').innerText = lang.countSuffix(myPosts.length);
+
+      if (myPosts.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-white rounded-2xl border border-[#EFEAE2]">
+            <i data-lucide="image-off" class="w-8 h-8 mx-auto text-[#D0C7BD] mb-1"></i>
+            <p class="text-xs font-bold text-[#6B635B]">${lang.emptyAlbumTitle}</p>
+            <p class="text-[10px] text-[#9E948A] mt-0.5">${lang.emptyAlbumSub}</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = myPosts.map(post => createPostHTML(post, true)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function renderSaved() {
+      const lang = t();
+      const container = document.getElementById('saved-posts');
+      const savedPosts = sortPostsLatestFirst(posts.filter(p => savedPostIds.includes(p.id)));
+      document.getElementById('saved-post-count').innerText = lang.countSuffix(savedPosts.length);
+
+      if (savedPosts.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-white rounded-2xl border border-[#EFEAE2] px-4">
+            <i data-lucide="bookmark" class="w-8 h-8 mx-auto text-[#D0C7BD] mb-1.5"></i>
+            <p class="text-xs font-bold text-[#6B635B]">${lang.emptySavedTitle}</p>
+            <p class="text-[10px] text-[#9E948A] mt-0.5">${lang.emptySavedSub}</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = savedPosts.map(post => createPostHTML(post, false)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function createPostHTML(post, isAlbumView = false) {
+      const lang = t();
+      const carouselId = `carousel-${post.id}`;
+      if (!(post.id in activeCarouselIndexes)) {
+        activeCarouselIndexes[post.id] = 0;
+      }
+
+      const isLiked = Boolean(post.likedByMe);
+      const isSaved = savedPostIds.includes(post.id);
+      const commentCount = Array.isArray(post.comments) ? post.comments.length : 0;
+
+      const postTagsHTML = (post.tags || []).map(tag => `
+        <button onclick="toggleTagFilter('normal', '${tag}')" class="text-[10px] font-bold text-[#6B635B] bg-[#F4EFEA] hover:bg-[#EAE2D8] px-2 py-0.5 rounded-full">
+          #${displayTag(tag)}
+        </button>
+      `).join('');
+
+      return `
+        <article class="bg-white rounded-2xl overflow-hidden soft-shadow border border-[#EFEAE2] transition-all">
+          <div class="p-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-[#F4EFEA] text-[#D97736] flex items-center justify-center font-bold text-xs border border-[#E8E2D9]">
+                ${post.dogName.charAt(0)}
+              </div>
+              <div>
+                <h3 class="font-bold text-[#363230] text-xs">${post.dogName}</h3>
+                <p class="text-[9px] text-[#9E948A]">${post.createdAt}</p>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-1.5">
+              ${post.contestTag ? `
+                <button onclick="toggleTagFilter('contest', '${post.contestTag}')" class="text-[10px] font-bold text-[#B85A1E] bg-[#FFF6EB] border border-[#F2D5B8] px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span>🏆</span> ${displayTag(post.contestTag)}${lang.contestSuffix}
+                </button>
+              ` : ''}
+              ${isAlbumView ? `
+                <button onclick="deletePost('${post.id}')" class="text-[#A89F95] hover:text-red-500 p-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="relative bg-[#1A1817] aspect-square overflow-hidden group">
+            <div id="${carouselId}" class="flex transition-transform duration-300 h-full" style="transform: translateX(-${activeCarouselIndexes[post.id] * 100}%);">
+              ${post.images.map(imgSrc => `
+                <div class="w-full h-full flex-shrink-0 relative">
+                  <img src="${imgSrc}" class="w-full h-full object-cover" alt="${post.dogName}">
+                </div>
+              `).join('')}
+            </div>
+
+            ${post.images.length > 1 ? `
+              <div class="absolute bottom-2.5 left-0 right-0 flex justify-center gap-1 z-10">
+                ${post.images.map((_, idx) => `
+                  <div class="w-1.5 h-1.5 rounded-full transition-all ${idx === activeCarouselIndexes[post.id] ? 'bg-white w-3.5' : 'bg-white/50'}"></div>
+                `).join('')}
+              </div>
+              
+              <button onclick="prevSlide('${post.id}', ${post.images.length})" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button onclick="nextSlide('${post.id}', ${post.images.length})" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- アクションバー：コメント・いいね（数字表示）・ブックマーク（保存） -->
+          <div class="p-3 space-y-2.5">
+            <div class="grid grid-cols-3 gap-2 py-1 border-b border-[#F4EFEA]">
+              <!-- 💬 コメント -->
+              <button type="button" onclick="openCommentModal('${post.id}')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-[#FAF7F2] text-[#6B5E54] transition-colors cursor-pointer">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span class="text-xs font-bold">${commentCount}</span>
+              </button>
+
+              <!-- ❤️ いいね（数字表示） -->
+              <button type="button" onclick="toggleLike('${post.id}')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-[#FFF1F2] transition-colors cursor-pointer ${isLiked ? 'text-rose-500' : 'text-[#6B5E54]'}">
+                <i id="like-icon-${post.id}" data-lucide="heart" class="w-4 h-4 ${isLiked ? 'fill-rose-500' : ''}"></i>
+                <span id="like-count-${post.id}" class="text-xs font-bold">${post.likes}</span>
+              </button>
+
+              <!-- 🔖 ブックマーク（保存） -->
+              <button type="button" onclick="toggleSave('${post.id}')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-xl hover:bg-[#FFF6EB] transition-colors cursor-pointer ${isSaved ? 'text-[#D97736]' : 'text-[#6B5E54]'}">
+                <i id="save-icon-${post.id}" data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-[#D97736]' : ''}"></i>
+                <span id="save-label-${post.id}" class="text-[11px] font-bold">${isSaved ? lang.actionSaved : lang.actionSave}</span>
+              </button>
+            </div>
+
+            <p class="text-xs leading-relaxed text-[#524C46] px-0.5">${post.comment}</p>
+
+            ${postTagsHTML ? `<div class="flex flex-wrap gap-1 pt-0.5">${postTagsHTML}</div>` : ''}
+          </div>
+        </article>
+      `;
+    }
+
+    function prevSlide(postId, maxLen) {
+      activeCarouselIndexes[postId] = (activeCarouselIndexes[postId] - 1 + maxLen) % maxLen;
+      updateFeedViews();
+    }
+
+    function nextSlide(postId, maxLen) {
+      activeCarouselIndexes[postId] = (activeCarouselIndexes[postId] + 1) % maxLen;
+      updateFeedViews();
+    }
+
+    function updateFeedViews() {
+      if (currentTab === 'timeline') renderTimeline();
+      else if (currentTab === 'album') renderAlbum();
+      else renderSaved();
+    }
+
+    // --- いいね（数字表示＆トグル） ---
+    function toggleLike(postId) {
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+
+      post.likedByMe = !post.likedByMe;
+      post.likes += post.likedByMe ? 1 : -1;
+      if (post.likes < 0) post.likes = 0;
+      savePosts();
+
+      const iconEl = document.getElementById(`like-icon-${postId}`);
+      const countEl = document.getElementById(`like-count-${postId}`);
+      if (countEl) countEl.innerText = post.likes;
+      if (iconEl) {
+        iconEl.classList.toggle('fill-rose-500', post.likedByMe);
+        iconEl.parentElement.classList.toggle('text-rose-500', post.likedByMe);
+        iconEl.parentElement.classList.toggle('text-[#6B5E54]', !post.likedByMe);
+        iconEl.classList.remove('bounce-pop');
+        void iconEl.offsetWidth;
+        iconEl.classList.add('bounce-pop');
+      }
+    }
+
+    // --- ブックマーク（保存） ---
+    function toggleSave(postId) {
+      const lang = t();
+      const idx = savedPostIds.indexOf(postId);
+      let isNowSaved = false;
+      if (idx === -1) {
+        savedPostIds.unshift(postId);
+        isNowSaved = true;
+      } else {
+        savedPostIds.splice(idx, 1);
+        isNowSaved = false;
+      }
+      saveSavedIds();
+
+      if (currentTab === 'saved') {
+        renderSaved();
+        return;
+      }
+
+      const iconEl = document.getElementById(`save-icon-${postId}`);
+      const labelEl = document.getElementById(`save-label-${postId}`);
+      if (labelEl) labelEl.innerText = isNowSaved ? lang.actionSaved : lang.actionSave;
+      if (iconEl) {
+        iconEl.classList.toggle('fill-[#D97736]', isNowSaved);
+        iconEl.parentElement.classList.toggle('text-[#D97736]', isNowSaved);
+        iconEl.parentElement.classList.toggle('text-[#6B5E54]', !isNowSaved);
+        iconEl.classList.remove('bounce-pop');
+        void iconEl.offsetWidth;
+        iconEl.classList.add('bounce-pop');
+      }
+    }
+
+    // --- コメントモーダル ---
+    function openCommentModal(postId) {
+      activeCommentPostId = postId;
+      renderCommentList();
+      document.getElementById('comment-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeCommentModal() {
+      activeCommentPostId = null;
+      document.getElementById('comment-modal').classList.add('hidden');
+      document.getElementById('comment-text-input').value = '';
+    }
+
+    function renderCommentList() {
+      const lang = t();
+      const listEl = document.getElementById('comment-list');
+      const post = posts.find(p => p.id === activeCommentPostId);
+      if (!post) return;
+
+      const comments = Array.isArray(post.comments) ? post.comments : [];
+      if (comments.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-xs text-[#9E948A]">
+            <p class="text-xl mb-1">💬</p>
+            <p>${lang.commentEmpty}</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = comments.map(c => `
+          <div class="bg-[#FAF7F2] border border-[#EFEAE2] rounded-xl p-2.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-[11px] text-[#363230]">${escapeHTML(c.author)}</span>
+              <span class="text-[9px] text-[#9E948A]">${c.createdAt}</span>
+            </div>
+            <p class="text-xs text-[#524C46] leading-relaxed">${escapeHTML(c.text)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function submitComment() {
+      const lang = t();
+      const post = posts.find(p => p.id === activeCommentPostId);
+      if (!post) return;
+
+      const authorInput = document.getElementById('comment-author-input');
+      const textInput = document.getElementById('comment-text-input');
+      const text = textInput.value.trim();
+      if (!text) return;
+
+      if (!Array.isArray(post.comments)) post.comments = [];
+      post.comments.push({
+        author: authorInput.value.trim() || lang.anonymous,
+        text: text,
+        createdAt: lang.justNow
+      });
+      savePosts();
+      textInput.value = '';
+      renderCommentList();
+      updateFeedViews();
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openDonateModal() {
+      document.getElementById('donate-modal').classList.remove('hidden');
+    }
+
+    function closeDonateModal() {
+      document.getElementById('donate-modal').classList.add('hidden');
+    }
+
+    // --- 投稿モーダル＆モーダル内タグ操作 ---
+    function openPostModal() {
+      selectedModalContestTag = activeFilter.type === 'contest' ? activeFilter.value : null;
+      selectedModalNormalTags = activeFilter.type === 'normal' ? [activeFilter.value] : [];
+      renderModalTags();
+      document.getElementById('post-modal').classList.remove('hidden');
+    }
+
+    function closePostModal() {
+      document.getElementById('post-modal').classList.add('hidden');
+      selectedFiles = [];
+      selectedModalContestTag = null;
+      selectedModalNormalTags = [];
+      document.getElementById('image-preview-container').innerHTML = '';
+      document.getElementById('image-preview-container').classList.add('hidden');
+      document.getElementById('dog-name-input').value = '';
+      document.getElementById('comment-input').value = '';
+      document.getElementById('modal-new-contest-input').value = '';
+      document.getElementById('modal-new-tag-input').value = '';
+      updateCharCount();
+    }
+
+    function renderModalTags() {
+      const lang = t();
+      const contestContainer = document.getElementById('modal-contest-tags');
+      contestContainer.innerHTML = contestTags.map(tag => {
+        const isSelected = selectedModalContestTag === tag;
+        return `
+          <button type="button" onclick="toggleModalContestTag('${tag}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+            isSelected
+              ? 'bg-[#D97736] text-white shadow-xs'
+              : 'bg-white text-[#8C522B] border border-[#ECC8A6]'
+          }">
+            🏅 ${displayTag(tag)}${lang.contestSuffix}
+          </button>
+        `;
+      }).join('');
+
+      const normalContainer = document.getElementById('modal-normal-tags');
+      normalContainer.innerHTML = normalTags.map(tag => {
+        const isSelected = selectedModalNormalTags.includes(tag);
+        return `
+          <button type="button" onclick="toggleModalNormalTag('${tag}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+            isSelected
+              ? 'bg-[#363230] text-white'
+              : 'bg-white text-[#6B635B] border border-[#E4DCD3]'
+          }">
+            #${displayTag(tag)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleModalContestTag(tag) {
+      selectedModalContestTag = (selectedModalContestTag === tag) ? null : tag;
+      renderModalTags();
+    }
+
+    function toggleModalNormalTag(tag) {
+      if (selectedModalNormalTags.includes(tag)) {
+        selectedModalNormalTags = selectedModalNormalTags.filter(t => t !== tag);
+      } else {
+        selectedModalNormalTags.push(tag);
+      }
+      renderModalTags();
+    }
+
+    function addContestTagFromModal() {
+      const input = document.getElementById('modal-new-contest-input');
+      const name = input.value.trim().replace(/(選手権|Contest)$/gi, '').trim();
+      if (!name) return;
+      if (!contestTags.includes(name)) {
+        contestTags.unshift(name);
+        saveTags();
+        renderTagBars();
+      }
+      selectedModalContestTag = name;
+      input.value = '';
+      renderModalTags();
+    }
+
+    function addNormalTagFromModal() {
+      const input = document.getElementById('modal-new-tag-input');
+      const name = input.value.trim().replace(/^#/g, '');
+      if (!name) return;
+      if (!normalTags.includes(name)) {
+        normalTags.unshift(name);
+        saveTags();
+        renderTagBars();
+      }
+      if (!selectedModalNormalTags.includes(name)) {
+        selectedModalNormalTags.push(name);
+      }
+      input.value = '';
+      renderModalTags();
+    }
+
+    function updateCharCount() {
+      const input = document.getElementById('comment-input');
+      document.getElementById('char-count').innerText = `${input.value.length} / 100`;
+    }
+
+    function handleFileSelect(e) {
+      const files = Array.from(e.target.files).slice(0, 10);
+      if (files.length === 0) return;
+
+      selectedFiles = [];
+      const previewContainer = document.getElementById('image-preview-container');
+      previewContainer.innerHTML = '';
+      previewContainer.classList.remove('hidden');
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          compressImage(event.target.result, 1080, (compressedDataUrl) => {
+            selectedFiles.push(compressedDataUrl);
+
+            const imgDiv = document.createElement('div');
+            imgDiv.className = 'aspect-square rounded-lg overflow-hidden bg-[#FAF7F2] border border-[#E4DCD3] relative';
+            imgDiv.innerHTML = `<img src="${compressedDataUrl}" class="w-full h-full object-cover">`;
+            previewContainer.appendChild(imgDiv);
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressImage(dataUrl, maxWidth, callback) {
+      const img = new Image();
+      img.src = dataUrl;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        callback(canvas.toDataURL('image/jpeg', 0.85));
+      };
+    }
+
+    function submitPost() {
+      const lang = t();
+      const dogName = document.getElementById('dog-name-input').value.trim();
+      const comment = document.getElementById('comment-input').value.trim();
+
+      if (!dogName) {
+        alert(lang.alertNoName);
+        return;
+      }
+      if (selectedFiles.length === 0) {
+        alert(lang.alertNoPhoto);
+        return;
+      }
+
+      const newPost = {
+        id: `post-${Date.now()}`,
+        dogName: dogName,
+        comment: comment || lang.defaultComment,
+        images: selectedFiles,
+        tags: [...selectedModalNormalTags],
+        contestTag: selectedModalContestTag,
+        likes: 0,
+        likedByMe: false,
+        comments: [],
+        createdAt: lang.justNow,
+        isMine: true
+      };
+
+      posts = sortPostsLatestFirst([newPost, ...posts]);
+      savePosts();
+      closePostModal();
+      switchTab('timeline');
+    }
+
+    function deletePost(postId) {
+      if (confirm(t().confirmDelete)) {
+        posts = posts.filter(p => p.id !== postId);
+        savedPostIds = savedPostIds.filter(id => id !== postId);
+        savePosts();
+        saveSavedIds();
+        updateFeedViews();
+      }
+    }
+  </script>
+</body>
+</html>
